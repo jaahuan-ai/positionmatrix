@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THAI Airport Ride | 2-Axis Positioning Matrix</title>
+<style>
+:root{--p:#542078;--p2:#7b3fa1;--lav:#efe6f6;--bg:#f7f5f8;--ink:#261d2d;--muted:#756b7b;--line:#e5dbea;--white:#fff;--gold:#b9821d;--shadow:0 8px 24px rgba(60,25,85,.07)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans Thai",Tahoma,sans-serif}
+header{padding:24px clamp(16px,4vw,44px);color:#fff;background:linear-gradient(115deg,#3f155f,#76419a 68%,#9870b3)}
+header .eyebrow{font-size:11px;letter-spacing:.12em;opacity:.82;text-transform:uppercase}
+header h1{font-size:clamp(23px,3.2vw,32px);margin:8px 0}
+header p{font-size:14px;line-height:1.6;color:#f2eafa;margin:0;max-width:950px}
+.wrap{max-width:1360px;margin:auto;padding:18px clamp(12px,3vw,32px) 42px}
+.toolbar{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.tabs{display:flex;gap:5px;background:#eee8f2;padding:5px;border-radius:12px}
+.tab{border:0;background:transparent;color:#5e4c68;padding:10px 15px;border-radius:8px;font-weight:700;cursor:pointer}
+.tab.active{background:#fff;color:var(--p);box-shadow:0 2px 8px #31104718}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+button{font:inherit}
+.btn{border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--p);font-weight:700;padding:9px 12px;cursor:pointer}
+.btn.primary{background:var(--p);color:#fff;border-color:var(--p)}
+.btn:hover,.tab:hover{filter:brightness(.97)}
+.panel{display:none}.panel.active{display:block}
+.notice{background:#fff8e9;border:1px solid #efdcaf;color:#74551c;padding:11px 14px;border-radius:10px;font-size:13px;line-height:1.6;margin-bottom:14px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 15px;box-shadow:var(--shadow)}
+.stat .label{font-size:12px;color:var(--muted)}.stat .value{font-size:22px;color:var(--p);font-weight:800;margin-top:4px}
+.service{background:#fff;border:1px solid var(--line);border-radius:14px;margin:0 0 14px;overflow:hidden;box-shadow:var(--shadow)}
+.service-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#faf7fc;border-bottom:1px solid var(--line);padding:12px 14px}
+.service-name{flex:1;min-width:230px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.service-name input{width:min(100%,360px);border:1px solid transparent;border-radius:7px;padding:7px 8px;background:transparent;color:var(--p);font-size:15px;font-weight:800}
+.type{border:1px solid var(--line);border-radius:7px;padding:7px 8px;font-size:12px;color:var(--muted);background:#fff}
+.status{font-size:11px;color:var(--muted);font-weight:700}.status.ok{color:#168151}.status.partial{color:#a86b13}
+.remove{border:0;background:transparent;color:#a25761;cursor:pointer;padding:7px}
+.service-body{padding:14px}
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.group{border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.group.full{grid-column:1/-1}
+.group-head{display:flex;justify-content:space-between;align-items:center;padding:10px 11px;background:#faf7fc;border-bottom:1px solid var(--line);gap:8px}
+.group-head strong{font-size:13px;color:var(--p)}
+.avg{background:var(--p);color:#fff;font-size:12px;font-weight:800;border-radius:20px;padding:4px 9px;min-width:52px;text-align:center}
+.criteria{padding:5px 10px 8px}
+.criterion{padding:10px 0;border-bottom:1px solid #f0ebf3}.criterion:last-child{border:0}
+.criterion-name{font-size:13px;font-weight:700}.help{font-size:11px;color:var(--muted);line-height:1.45;margin:3px 0 7px}
+.rating{display:flex;gap:5px}.rating button{height:29px;width:31px;border:1px solid var(--line);border-radius:7px;background:#fff;color:#6f6377;font-size:12px;font-weight:700;cursor:pointer}
+.rating button.selected{background:var(--p);border-color:var(--p);color:#fff}
+.meta{display:grid;grid-template-columns:1.2fr .7fr 1.5fr;gap:8px;margin-top:12px}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+.field input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 9px;font-size:12px;background:#fff}
+input:focus{outline:2px solid #cbb0df;border-color:#b18bcd}
+.foot{font-size:11px;color:var(--muted);line-height:1.6;margin-top:14px}
+.section-title{font-size:19px;color:var(--p);margin:2px 0 5px}
+.sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:var(--shadow)}
+.matrix-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(245px,1fr);gap:15px}
+#plot{width:100%;height:auto;display:block}
+.legend{font-size:12px;color:var(--muted);line-height:1.55}
+.legend b{color:var(--ink)}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;background:#79509a;flex:none}
+.legend-row{display:flex;align-items:center;gap:8px;margin:9px 0}
+.coordinates{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.coord{margin:8px 0;line-height:1.5}
+.guides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.guide-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.guide-card h3{font-size:15px;color:var(--p);margin:0 0 8px}
+.guide-card p{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 10px}
+.scale{width:100%;border-collapse:collapse;font-size:12px}
+.scale th,.scale td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.scale th{background:#faf7fc;color:var(--p)}
+@media(max-width:850px){.matrix-layout{grid-template-columns:1fr}.group.full{grid-column:auto}}
+@media(max-width:650px){.summary{grid-template-columns:1fr}.score-grid,.guides,.meta{grid-template-columns:1fr}.service-name{min-width:100%}.type{width:100%}.rating button{width:36px;height:32px}}
+@media print{body{background:#fff}.toolbar,.notice,.remove,.actions{display:none!important}.panel{display:block!important}.service,.card,.guide-card{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+ <div class="eyebrow">Business Development · Preliminary Feasibility Study</div>
+ <h1>THAI Airport Ride | 2-Axis Positioning Scorecard</h1>
+ <p>เปรียบเทียบผู้ให้บริการด้วย 2 ปัจจัยหลัก ได้แก่ ราคา และความสะดวกในการเดินทางที่รวมความเชื่อมโยงกับสายการบิน เพื่อประเมินตำแหน่งทางการแข่งขัน</p>
+</header>
+<div class="wrap">
+ <div class="toolbar">
+  <nav class="tabs">
+   <button class="tab active" data-tab="score">ให้คะแนน</button>
+   <button class="tab" data-tab="matrix">Position Matrix</button>
+   <button class="tab" data-tab="guide">เกณฑ์คะแนน</button>
+  </nav>
+  <div class="actions">
+   <button class="btn" id="add">+ เพิ่มบริการ</button>
+   <button class="btn" id="resetDefault">คืนค่าคะแนนตั้งต้น</button>
+   <button class="btn" id="export">Export ข้อมูล</button>
+   <button class="btn" id="import">Import</button>
+   <button class="btn primary" id="print">พิมพ์ / Save PDF</button>
+   <input id="file" type="file" accept=".json,application/json" hidden>
+  </div>
+ </div>
+
+ <section class="panel active" id="score">
+  <div class="notice"><b>สถานะคะแนน:</b> แสดงคะแนนประเมินเบื้องต้นที่บันทึกไว้จาก Positioning Scorecard เดิม (6 บริการ) เพื่อใช้เป็นฐานตัวอย่างในการทบทวน ไม่ใช่ราคาแบบ Real-time หรือการยืนยันว่ามี Airline Integration จริงในทุกบริการ ควรตรวจสอบข้อมูลและหลักฐานอีกครั้งก่อนใช้ในรายงานภายนอก<br><b>โครงสร้างกราฟ:</b> แกน X = ราคา (Price Competitiveness) · แกน Y = ความสะดวกในการเดินทางและความเชื่อมโยงกับสายการบิน (Journey Convenience & Airline Integration)<br><b>การคำนวณ:</b> คะแนนแกน Y = ค่าเฉลี่ยของคะแนน Journey Convenience และ Airline Integration โดยให้น้ำหนัก 50:50 เพื่อให้ทั้งสองมิติมีความสำคัญเท่ากัน หากไม่มีข้อมูลให้เว้นว่าง</div>
+  <div class="summary">
+   <div class="stat"><div class="label">จำนวนบริการในรายการ</div><div class="value" id="count">6</div></div>
+   <div class="stat"><div class="label">บริการที่มีคะแนนครบทั้ง 2 แกน</div><div class="value" id="complete">0</div></div>
+   <div class="stat"><div class="label">สถานะข้อมูล</div><div class="value" style="font-size:16px" id="saveState">คะแนนตั้งต้นพร้อมใช้</div></div>
+  </div>
+  <div id="services"></div>
+  <div class="foot">หมายเหตุ: Airport Rail Link เป็นทางเลือกการเดินทางทดแทน (Substitute) ไม่ใช่บริการรถรับส่งแบบ Door-to-Door ควรประเมินความสะดวกโดยคำนึงถึงการเดินทางต่อจาก/ไปสถานีด้วย THAI EV Limousine เป็น Proposed Service ยังไม่ใช่บริการที่เปิดให้บริการแล้ว<br>การแก้ไขคะแนนในเว็บไซต์นี้บันทึกไว้เฉพาะ Browser/อุปกรณ์ที่ใช้งาน หากต้องการสำรองหรือย้ายข้อมูลให้กด Export ข้อมูล</div>
+ </section>
+
+ <section class="panel" id="matrix">
+  <h2 class="section-title">Positioning Matrix</h2>
+  <p class="sub">แกน X = ราคา · แกน Y = ความสะดวกในการเดินทางและความเชื่อมโยงกับสายการบิน (คะแนนแกน Y เป็นค่าเฉลี่ย 50:50 ของสองมิติ)</p>
+  <div class="card">
+   <div class="matrix-layout">
+    <div><svg id="plot" viewBox="0 0 760 560" role="img" aria-label="Price versus integrated journey convenience and airline integration positioning matrix"></svg></div>
+    <div class="legend">
+     <b>วิธีอ่านกราฟ</b>
+     <div class="legend-row"><span class="dot"></span><span>จุดแต่ละจุดคือผู้ให้บริการ 1 ราย</span></div>
+     <p>คะแนนราคา (แกน X) ยิ่งสูงหมายถึงมีความสามารถในการแข่งขันด้านราคามากขึ้น ส่วนคะแนนแกน Y ยิ่งสูงหมายถึงมีความสะดวกในการเดินทางและเชื่อมโยงกับสายการบินได้ดีขึ้น</p>
+     <div class="coordinates" id="coords"><b>พิกัดคะแนน</b><p>กรอกคะแนนครบทั้งสองแกนเพื่อแสดงจุดบนกราฟ</p></div>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <section class="panel" id="guide">
+  <h2 class="section-title">เกณฑ์การให้คะแนน</h2>
+  <p class="sub">คะแนน 1–5 โดยคะแนนสูงหมายถึงผลการประเมินที่ดีกว่าในมิตินั้น ใช้เกณฑ์เดียวกันกับทุกบริการ</p>
+  <div class="guides">
+   <div class="guide-card">
+    <h3>แกน X · ราคา (Price Competitiveness)</h3>
+    <p>คะแนนแกน X = ค่าเฉลี่ยของ 2 หัวข้อย่อย</p>
+    <table class="scale"><tr><th>คะแนน</th><th>แนวทางประเมิน</th></tr>
+     <tr><td>1</td><td>ราคาสูงหรือไม่คุ้มค่าเมื่อเทียบทางเลือก และค่าใช้จ่ายคาดการณ์ยาก</td></tr>
+     <tr><td>2</td><td>ราคาค่อนข้างสูง หรือมีค่าใช้จ่ายเพิ่มเติมที่ทำให้ต้นทุนรวมสูง</td></tr>
+     <tr><td>3</td><td>ราคาอยู่ในระดับกลางเมื่อเทียบทางเลือก</td></tr>
+     <tr><td>4</td><td>ราคาแข่งขันได้และแจ้งค่าใช้จ่ายค่อนข้างชัดเจน</td></tr>
+     <tr><td>5</td><td>คุ้มค่ามาก ราคาโปร่งใส คาดการณ์ได้ และต้นทุนรวมเหมาะสม</td></tr>
+    </table>
+    <p><b>หัวข้อย่อย:</b> ความสามารถในการแข่งขันของค่าโดยสาร · ความโปร่งใสและความแน่นอนของราคา</p>
+   </div>
+   <div class="guide-card">
+    <h3>แกน Y · ความสะดวกและความเชื่อมโยงกับสายการบิน</h3>
+    <p>คำนวณโดยเฉลี่ย 2 มิติเท่ากัน: Journey Convenience 50% + Airline Integration 50%</p>
+    <table class="scale"><tr><th>คะแนน</th><th>แนวทางประเมินภาพรวม</th></tr>
+     <tr><td>1</td><td>มีข้อจำกัดด้านการเดินทางมาก และไม่มีการเชื่อมโยงกับสายการบิน</td></tr>
+     <tr><td>2</td><td>เดินทางได้แต่มีขั้นตอน/ข้อจำกัด และการเชื่อมโยงกับสายการบินต่ำ</td></tr>
+     <tr><td>3</td><td>สะดวกในระดับกลาง หรือมีการเชื่อมโยงกับสายการบินเพียงบางส่วน</td></tr>
+     <tr><td>4</td><td>เดินทางค่อนข้างสะดวกและมีฟังก์ชันสนับสนุนการเดินทางทางอากาศ</td></tr>
+     <tr><td>5</td><td>เชื่อมต่อการเดินทางได้อย่างต่อเนื่อง พร้อมการเชื่อมโยงกับข้อมูล/ระบบสายการบินอย่างชัดเจน</td></tr>
+    </table>
+    <p><b>มิติย่อยที่ 1 · Journey Convenience:</b> การเดินทางถึงจุดหมาย · การจอง/เข้าถึง · เวลาเดินทางและการต่อรถ</p>
+    <p><b>มิติย่อยที่ 2 · Airline Integration:</b> การจองเชื่อมเที่ยวบิน · Flight Tracking · ปรับเวลารับส่ง · เชื่อมระบบ/สิทธิประโยชน์</p>
+   </div>
+  </div>
+  <div class="notice" style="margin-top:14px"><b>วิธีเปรียบเทียบราคา:</b> ควรใช้เส้นทางและทิศทางเดียวกัน รวมถึงจำนวนผู้เดินทางเท่ากัน Airport Rail Link ควรรวมค่าเดินทางต่อจาก/ไปสถานีในการประเมินความสะดวกและต้นทุนรวม<br><b>ข้อควรระวัง:</b> การมีบริการที่สนามบินหรือสถานีเชื่อมสนามบิน ไม่ได้หมายความว่ามี Airline Integration โดยอัตโนมัติ ต้องมีหลักฐานการเชื่อมโยงข้อมูลเที่ยวบินหรือระบบสายการบินจริง</div>
+ </section>
+</div>
+<script>
+const sections=[
+ {id:"price",title:"ราคา · Price Competitiveness",keys:["p1","p2"],items:[
+  {key:"p1",name:"ความสามารถในการแข่งขันของค่าโดยสาร",help:"เทียบค่าเดินทางรวมกับทางเลือกอื่นบนเส้นทางและทิศทางเดียวกัน โดยกำหนดจำนวนผู้เดินทางให้เทียบกันได้"},
+  {key:"p2",name:"ความโปร่งใสและความแน่นอนของราคา",help:"แจ้งราคาล่วงหน้าหรือไม่ รวมค่าธรรมเนียม/ค่าใช้จ่ายเพิ่มเติม และราคาผันผวนตามช่วงเวลาหรือไม่"}]},
+ {id:"journey",title:"ความสะดวกในการเดินทาง · Journey Convenience",keys:["j1","j2","j3"],items:[
+  {key:"j1",name:"ความสะดวกในการเดินทางถึงจุดหมาย",help:"เดินทางถึงจุดหมายได้โดยตรงหรือไม่ ต้องเปลี่ยน/ต่อรถกี่ครั้ง มีระยะเดินและการจัดการสัมภาระเพียงใด"},
+  {key:"j2",name:"ความง่ายในการจองและเข้าถึง",help:"จองผ่านแอป/เว็บไซต์/เคาน์เตอร์ได้ง่าย จุดขึ้นรถหรือสถานีเข้าถึงสะดวกหรือไม่"},
+  {key:"j3",name:"เวลาเดินทางและความต่อเนื่อง",help:"เวลารอ ความถี่ ความแน่นอนของเวลา และความสะดวกในการเปลี่ยนรูปแบบการเดินทาง"}]},
+ {id:"airline",title:"ความเชื่อมโยงกับสายการบิน · Airline Integration",keys:["a1","a2","a3","a4"],items:[
+  {key:"a1",name:"การจองเชื่อมโยงกับเที่ยวบิน",help:"จองบริการรถพร้อมตั๋วหรือผ่านช่องทางของสายการบินได้หรือไม่"},
+  {key:"a2",name:"การติดตามสถานะเที่ยวบิน",help:"มีระบบติดตามเที่ยวบินที่เชื่อมกับบริการรับส่งหรือไม่"},
+  {key:"a3",name:"การปรับเวลารับส่งตามเที่ยวบิน",help:"ปรับเวลารับรถเมื่อเที่ยวบินล่าช้าหรือเปลี่ยนแปลงได้หรือไม่"},
+  {key:"a4",name:"การเชื่อมต่อระบบ/สิทธิประโยชน์สายการบิน",help:"เชื่อม Manage Booking, Frequent Flyer หรือสิทธิประโยชน์ของสายการบินหรือไม่"}]}
+];
+const initial=[
+  {
+    "id": 1001,
+    "name": "Grab – Airport ride / GrabCar",
+    "type": "Ride-hailing platform",
+    "proposed": false,
+    "scores": {
+      "p1": 4,
+      "p2": 4,
+      "j1": 4,
+      "j2": 3,
+      "j3": 2,
+      "a1": 1,
+      "a2": 1,
+      "a3": 1,
+      "a4": 1
+    },
+    "url": "",
+    "date": "",
+    "evidence": "คะแนนจัดให้สอดคล้องกับพิกัด Matrix เดิม: X=4.00, Y=2.00. Journey Convenience เฉลี่ย 3.00; Airline Integration เฉลี่ย 1.00. เป็นคะแนนประเมินเชิงเปรียบเทียบเพื่อใส่ใน Matrix ไม่ใช่ผลตรวจสอบระบบเชื่อมต่อสายการบิน"
+  },
+  {
+    "id": 1002,
+    "name": "Bolt – Airport ride",
+    "type": "Ride-hailing platform",
+    "proposed": false,
+    "scores": {
+      "p1": 4,
+      "p2": 4,
+      "j1": 4,
+      "j2": 3,
+      "j3": 2,
+      "a1": 1,
+      "a2": 1,
+      "a3": 1,
+      "a4": 1
+    },
+    "url": "",
+    "date": "",
+    "evidence": "คะแนนจัดให้สอดคล้องกับพิกัด Matrix เดิม: X=4.00, Y=2.00. Journey Convenience เฉลี่ย 3.00; Airline Integration เฉลี่ย 1.00. ควรตรวจสอบราคาและเงื่อนไขบริการตามเส้นทางเดียวกันก่อนใช้อ้างอิง"
+  },
+  {
+    "id": 1003,
+    "name": "AOT Limousine",
+    "type": "Airport limousine",
+    "proposed": false,
+    "scores": {
+      "p1": 1,
+      "p2": 3,
+      "j1": 4,
+      "j2": 2,
+      "j3": 3,
+      "a1": 1,
+      "a2": 1,
+      "a3": 1,
+      "a4": 1
+    },
+    "url": "",
+    "date": "",
+    "evidence": "คะแนนจัดให้สอดคล้องกับพิกัด Matrix เดิม: X=2.00, Y=2.00. สะท้อนราคาค่อนข้างสูงแต่มีความชัดเจนด้านราคา; Journey Convenience เฉลี่ย 3.00; ไม่พบการเชื่อมต่อระบบสายการบินในเกณฑ์นี้"
+  },
+  {
+    "id": 1004,
+    "name": "Public Taxi – Suvarnabhumi",
+    "type": "Public taxi",
+    "proposed": false,
+    "scores": {
+      "p1": 2,
+      "p2": 3,
+      "j1": 3,
+      "j2": 2,
+      "j3": 3,
+      "a1": 1,
+      "a2": 1,
+      "a3": 1,
+      "a4": 1
+    },
+    "url": "",
+    "date": "",
+    "evidence": "คะแนนจัดให้ใกล้เคียงพิกัด Matrix เดิม: X=2.50, Y=1.83 (เดิมประมาณ 1.85). Journey Convenience เฉลี่ย 2.67; Airline Integration เฉลี่ย 1.00"
+  },
+  {
+    "id": 1005,
+    "name": "Airport Rail Link (ARL)",
+    "type": "Airport rail transit / substitute",
+    "proposed": false,
+    "scores": {
+      "p1": 5,
+      "p2": 5,
+      "j1": 1,
+      "j2": 1,
+      "j3": 1,
+      "a1": 1,
+      "a2": 1,
+      "a3": 1,
+      "a4": 1
+    },
+    "url": "",
+    "date": "",
+    "evidence": "คะแนนจัดให้สอดคล้องกับพิกัด Matrix เดิม: X=5.00, Y=1.00. คะแนน Journey Convenience ต่ำเป็นการเทียบในมุมบริการรับส่งแบบ Door-to-Door ไม่ใช่การประเมินคุณภาพระบบรถไฟโดยรวม"
+  },
+  {
+    "id": 1006,
+    "name": "THAI Airport Ride (Proposed)",
+    "type": "Proposed THAI service",
+    "proposed": true,
+    "scores": {
+      "p1": 4,
+      "p2": 4,
+      "j1": 4,
+      "j2": 4,
+      "j3": 4,
+      "a1": 2,
+      "a2": 1,
+      "a3": 1,
+      "a4": 2
+    },
+    "url": "",
+    "date": "",
+    "evidence": "คะแนนจัดให้สอดคล้องกับพิกัด Matrix เดิม: X=4.00, Y=2.75. Journey Convenience เฉลี่ย 4.00; Airline Integration เฉลี่ย 1.50. สมมติฐานอิงการเข้าถึง Grab ผ่าน THAI Link/QR; ไม่ได้สมมติว่ามี Flight Tracking หรือการเชื่อมต่อระบบเที่ยวบิน"
+  }
+];
+const allKeys=sections.flatMap(s=>s.keys);
+const storeKey="thaiAirportRide2AxisPriceAndIntegratedJourneyV1";
+let data=[];
+function load(){
+ try{
+  const saved=localStorage.getItem(storeKey);
+  if(saved){
+   const parsed=JSON.parse(saved);
+   if(Array.isArray(parsed)&&parsed.length){data=parsed;return;}
+  }
+ }catch(e){/* Start from the embedded assessment dataset if browser storage is unavailable or invalid. */}
+ data=JSON.parse(JSON.stringify(initial));
+}
+function save(){try{localStorage.setItem(storeKey,JSON.stringify(data));document.getElementById("saveState").textContent="บันทึกอัตโนมัติ ✓";}catch(e){document.getElementById("saveState").textContent="กรุณา Export เพื่อสำรองข้อมูล";}}
+function mean(item,keys){const vals=keys.map(k=>item.scores?.[k]).filter(v=>v!==undefined&&v!==null&&v!==""&&Number(v)>=1&&Number(v)<=5).map(Number);return vals.length===keys.length?vals.reduce((a,b)=>a+b,0)/keys.length:null;}
+function axisScores(item){
+ const price=mean(item,sections[0].keys);
+ const journey=mean(item,sections[1].keys);
+ const airline=mean(item,sections[2].keys);
+ const integrated=(journey!==null&&airline!==null)?(journey+airline)/2:null;
+ return {price,journey,airline,integrated};
+}
+function fmt(v){return v===null?"—":v.toFixed(2);}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function sectionHTML(item,sec){
+ const avg=mean(item,sec.keys);
+ return `<div class="group ${sec.id==="airline"?"full":""}"><div class="group-head"><strong>${sec.title}</strong><span class="avg">${fmt(avg)}</span></div><div class="criteria">${sec.items.map(it=>{
+  const v=item.scores?.[it.key];
+  return `<div class="criterion"><div class="criterion-name">${it.name}</div><div class="help">${it.help}</div><div class="rating">${[1,2,3,4,5].map(n=>`<button data-score="${it.key}" data-id="${item.id}" class="${Number(v)===n?"selected":""}" aria-pressed="${Number(v)===n}">${n}</button>`).join("")}</div></div>`;
+ }).join("")}</div></div>`;
+}
+function render(){
+ const root=document.getElementById("services");root.innerHTML="";
+ data.forEach(item=>{
+  const sc=axisScores(item),filled=allKeys.filter(k=>item.scores?.[k]!==undefined).length,complete=sc.price!==null&&sc.integrated!==null;
+  const card=document.createElement("article");card.className="service";
+  card.innerHTML=`<div class="service-head"><div class="service-name">
+   <input data-field="name" data-id="${item.id}" aria-label="ชื่อบริการ" value="${esc(item.name)}">
+   <input class="type" data-field="type" data-id="${item.id}" aria-label="ประเภทบริการ" value="${esc(item.type)}"></div>
+   <span class="status ${complete?"ok":filled?"partial":""}">${complete?"ประเมินครบทั้ง 2 แกน":filled?`กรอกแล้ว ${filled}/9 หัวข้อ`:"ยังไม่ประเมิน"}</span>
+   <button class="remove" data-remove="${item.id}">ลบบริการ</button></div>
+   <div class="service-body"><div class="score-grid">${sections.map(s=>sectionHTML(item,s)).join("")}</div>
+   <div class="meta">
+    <div class="field"><label>แหล่งข้อมูล / URL</label><input data-field="url" data-id="${item.id}" value="${esc(item.url||"")}" placeholder="https://..."></div>
+    <div class="field"><label>วันที่ตรวจสอบ</label><input type="date" data-field="date" data-id="${item.id}" value="${esc(item.date||"")}"></div>
+    <div class="field"><label>หลักฐาน / หมายเหตุประกอบคะแนน</label><input data-field="evidence" data-id="${item.id}" value="${esc(item.evidence||"")}" placeholder="สรุปหลักฐานที่ใช้ให้คะแนน"></div>
+   </div></div>`;
+  root.appendChild(card);
+ });
+ document.getElementById("count").textContent=data.length;
+ document.getElementById("complete").textContent=data.filter(d=>{const s=axisScores(d);return s.price!==null&&s.integrated!==null;}).length;
+ drawPlot();
+}
+function drawPlot(){
+ const svg=document.getElementById("plot"),L=78,R=720,T=34,B=478,W=R-L,H=B-T;
+ const px=v=>L+(v-1)/4*W,py=v=>B-(v-1)/4*H;
+ let s=`<rect width="760" height="560" rx="12" fill="#fff"/>`;
+ s+=`<rect x="${L}" y="${T}" width="${W/2}" height="${H/2}" fill="#f1e8f7"/><rect x="${L+W/2}" y="${T}" width="${W/2}" height="${H/2}" fill="#faf7fc"/><rect x="${L}" y="${T+H/2}" width="${W/2}" height="${H/2}" fill="#faf7fc"/><rect x="${L+W/2}" y="${T+H/2}" width="${W/2}" height="${H/2}" fill="#f1e8f7"/>`;
+ for(let i=1;i<=5;i++){const x=px(i),y=py(i);s+=`<line x1="${x}" y1="${T}" x2="${x}" y2="${B}" stroke="#e4d9eb" stroke-dasharray="4 5"/><line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="#e4d9eb" stroke-dasharray="4 5"/><text x="${x}" y="${B+24}" text-anchor="middle" font-size="13" fill="#6d6176">${i}</text><text x="${L-20}" y="${y+4}" text-anchor="middle" font-size="13" fill="#6d6176">${i}</text>`;}
+ s+=`<path d="M${L} ${T} V${B} H${R}" fill="none" stroke="#59456a" stroke-width="2"/>`;
+ s+=`<text x="${L+W/4}" y="${T+18}" text-anchor="middle" font-size="11" fill="#927fa0">ราคาแข่งขันต่ำ · การเดินทางต่อเนื่องสูง</text><text x="${L+3*W/4}" y="${T+18}" text-anchor="middle" font-size="11" fill="#927fa0">ราคาแข่งขันสูง · การเดินทางต่อเนื่องสูง</text><text x="${L+W/4}" y="${B-10}" text-anchor="middle" font-size="11" fill="#927fa0">ราคาแข่งขันต่ำ · การเดินทางต่อเนื่องต่ำ</text><text x="${L+3*W/4}" y="${B-10}" text-anchor="middle" font-size="11" fill="#927fa0">ราคาแข่งขันสูง · การเดินทางต่อเนื่องต่ำ</text>`;
+ s+=`<text x="${(L+R)/2}" y="542" text-anchor="middle" font-size="15" font-weight="700" fill="#542078">ราคา (Price Competitiveness) →</text><text x="19" y="${(T+B)/2}" transform="rotate(-90 19 ${(T+B)/2})" text-anchor="middle" font-size="15" font-weight="700" fill="#542078">ความสะดวกในการเดินทาง + ความเชื่อมโยงกับสายการบิน →</text>`;
+ const pts=data.map(d=>({d,s:axisScores(d)})).filter(o=>o.s.price!==null&&o.s.integrated!==null);
+ pts.forEach((o,i)=>{const x=px(o.s.price),y=py(o.s.integrated),color=o.d.proposed?"#b9821d":"#6f3f91";s+=`<circle cx="${x}" cy="${y}" r="9" fill="${color}" stroke="#fff" stroke-width="2.5"><title>${esc(o.d.name)} | Price ${fmt(o.s.price)} | Journey ${fmt(o.s.journey)} | Airline ${fmt(o.s.airline)} | Y ${fmt(o.s.integrated)}</title></circle>`;const txt=o.d.name.length>28?o.d.name.slice(0,26)+"…":o.d.name,anchor=x>R-145?"end":"start",tx=x>R-145?x-13:x+13,ty=y<T+35?y+24:y-10;s+=`<text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="11" font-weight="700" fill="#3c3043">${esc(txt)}</text>`;});
+ svg.innerHTML=s;
+ const coords=document.getElementById("coords");
+ coords.innerHTML=pts.length?`<b>คะแนนพิกัด</b>${pts.map(o=>`<div class="coord"><b>${esc(o.d.name)}</b><br>ราคา (X): ${fmt(o.s.price)}<br>ความสะดวก: ${fmt(o.s.journey)} · Airline Integration: ${fmt(o.s.airline)}<br>คะแนนแกน Y: ${fmt(o.s.integrated)}</div>`).join("")}`:`<b>คะแนนพิกัด</b><p>กรอกคะแนนให้ครบแกน X และมิติย่อยทั้ง 2 ด้านของแกน Y เพื่อแสดงจุดบนกราฟ</p>`;
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-score]");
+ if(b){const item=data.find(d=>String(d.id)===b.dataset.id);if(item){item.scores=item.scores||{};const k=b.dataset.score;if(Number(item.scores[k])===Number(b.textContent))delete item.scores[k];else item.scores[k]=Number(b.textContent);save();render();}return;}
+ const rm=e.target.closest("[data-remove]");
+ if(rm){if(data.length<=1){alert("ต้องมีอย่างน้อย 1 บริการ");return;}if(confirm("ลบบริการนี้ใช่หรือไม่?")){data=data.filter(d=>String(d.id)!==rm.dataset.remove);save();render();}}
+});
+document.addEventListener("change",e=>{const el=e.target;if(!el.dataset.field)return;const item=data.find(d=>String(d.id)===el.dataset.id);if(item){item[el.dataset.field]=el.value;save();if(el.dataset.field==="name")drawPlot();}});
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t===b));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===b.dataset.tab));if(b.dataset.tab==="matrix")drawPlot();}));
+document.getElementById("add").addEventListener("click",()=>{data.push({id:Date.now(),name:"New Service",type:"Service category",proposed:false,scores:{},url:"",date:"",evidence:""});save();render();});
+document.getElementById("resetDefault").addEventListener("click",()=>{if(confirm("คืนค่าบริการและคะแนนเริ่มต้นทั้ง 6 รายการใช่หรือไม่? ข้อมูลที่แก้ไขใน Browser นี้จะถูกแทนที่")){data=JSON.parse(JSON.stringify(initial));save();render();}});
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+document.getElementById("export").addEventListener("click",()=>download(new Blob([JSON.stringify({app:"THAI Airport Ride 2-Axis Positioning",version:1,data},null,2)],{type:"application/json"}),"THAI_Airport_Ride_Positioning_Data.json"));
+document.getElementById("import").addEventListener("click",()=>document.getElementById("file").click());
+document.getElementById("file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const incoming=Array.isArray(j)?j:j.data;if(!Array.isArray(incoming))throw new Error("invalid");data=incoming;save();render();alert("นำเข้าข้อมูลเรียบร้อย");}catch(err){alert("ไฟล์ไม่ถูกต้อง กรุณาเลือก JSON ที่ Export จากแอปนี้");}e.target.value="";});
+document.getElementById("print").addEventListener("click",()=>window.print());
+load();render();
+</script>
+</body>
+</html>
